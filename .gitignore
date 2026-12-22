@@ -1,0 +1,6 @@
+# Design previews and renders made while building
+preview-*.png
+frames-*.png
+ios-preview-*.png
+*.exe
+*.dll

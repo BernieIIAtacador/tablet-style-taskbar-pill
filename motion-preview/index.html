@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taskbar pill motion preview</title>
+<meta name="claude:search" content="Interactive preview of animation ideas for a compact tablet-style Windows taskbar bar with iOS-style status icons. Toggle three tiers of motion (spring show and hide, status micro-animations, island-style alerts), change speed, and simulate charging, volume, Wi-Fi, Bluetooth and clock changes. Looks like the bottom of a dark desktop with the bar drawn live on a canvas, with controls underneath.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e1114;--panel:#161a1e;--line:#262c33;--ink:#e9edf0;--mute:#9aa4ad;--acc:#40c8e0;--btn:#222830;--btn2:#2b323b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 "Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:600 clamp(30px,4vw,44px)/1.05 "Segoe UI Variable Display","Segoe UI",Inter,system-ui,sans-serif;margin:0 0 8px;letter-spacing:-.01em}
+h2{font-size:20px;margin:0 0 12px;font-weight:600}
+h3{font-size:16px;margin:0 0 6px;font-weight:600}
+p{margin:0}
+.lead{color:var(--mute);max-width:68ch}
+header.band{padding-bottom:16px}
+
+.screen{position:relative;height:clamp(250px,42vh,440px);border-radius:16px;overflow:hidden;
+ background:radial-gradient(ellipse at 72% 18%,#2f7d9c 0,transparent 55%),radial-gradient(ellipse at 18% 85%,#1c4d6b 0,transparent 60%),radial-gradient(ellipse at 50% 110%,#0b2233 0,transparent 70%),linear-gradient(160deg,#0f2433,#0a141c);
+ box-shadow:0 0 0 1px #1f2a33,0 30px 60px -30px #000}
+.window{position:absolute;left:6%;top:12%;width:min(46%,420px);height:46%;border-radius:10px;background:rgba(32,38,44,.72);box-shadow:0 0 0 1px rgba(255,255,255,.07),0 20px 40px -20px #000}
+.window::before{content:"";position:absolute;inset:0 0 auto 0;height:30px;border-bottom:1px solid rgba(255,255,255,.06)}
+.window i{position:absolute;top:12px;width:10px;height:1.5px;background:#aab3ba}
+.window i:nth-child(1){right:84px}.window i:nth-child(2){right:50px;height:9px;width:9px;top:8px;background:none;border:1.5px solid #aab3ba;border-radius:2px}
+.window i:nth-child(3){right:16px;transform:rotate(45deg)}.window i:nth-child(4){right:16px;transform:rotate(-45deg)}
+.window b{position:absolute;left:18px;right:18px;height:9px;border-radius:5px;background:rgba(255,255,255,.08)}
+.window b:nth-of-type(1){top:52px;right:40%}.window b:nth-of-type(2){top:72px}.window b:nth-of-type(3){top:92px;right:25%}
+#bar{position:absolute;left:0;bottom:0;width:100%;display:block}
+.crop{position:absolute;font-size:13px;color:#cfe3ec;background:rgba(10,20,28,.55);padding:2px 8px;border-radius:6px;transform:translateY(-100%);margin-top:-8px;white-space:nowrap}
+#chip{position:absolute;right:16px;top:14px;font-size:13px;color:#dff3f8;background:rgba(10,20,28,.6);padding:6px 10px;border-radius:8px}
+.cap{color:var(--mute);font-size:14px;margin-top:10px}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.row label{display:flex;align-items:center;gap:8px;min-height:44px}
+.seg{display:inline-flex;background:var(--btn);border-radius:12px;padding:4px;gap:4px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{padding:0 14px;border-radius:9px;min-height:40px;cursor:pointer;color:var(--mute)}
+.seg input:checked+label{background:var(--acc);color:#04222a;font-weight:600}
+.seg input:focus-visible+label{outline:2px solid var(--acc);outline-offset:2px}
+button,select{font:inherit;font-size:15px;color:var(--ink);background:var(--btn);border:1px solid #303842;border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover,select:hover{background:var(--btn2)}
+button[aria-pressed=true]{border-color:var(--acc);color:#c9f3fb}
+button.go{background:var(--acc);color:#04222a;border-color:var(--acc);font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input[type=range]{accent-color:var(--acc);width:min(220px,100%);height:28px}
+input[type=checkbox]{accent-color:var(--acc);width:20px;height:20px}
+fieldset{border:0;margin:0;padding:0}
+fieldset:disabled{opacity:.45}
+.tiers{display:grid;gap:4px;margin-top:6px}
+.tiers label{display:flex;gap:10px;align-items:center;min-height:44px}
+.tiers small{color:var(--mute);font-size:14px}
+output{color:var(--mute);font-variant-numeric:tabular-nums;min-width:3.5em;display:inline-block}
+.sub{color:var(--mute);font-size:14px}
+
+.tierlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.tierlist ul{margin:6px 0 0;padding-left:18px;color:#c8d0d6}
+.tierlist li{margin:3px 0}
+.tierlist .card{border-top:3px solid var(--acc)}
+.limits{margin-top:16px;color:var(--mute);font-size:15px}
+.limits li{margin:4px 0}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+ <h1>Taskbar pill motion preview</h1>
+ <p class="lead">Try the three animation tiers on a live copy of your bar before they go into the mod. Use the buttons to fire each animation; slow motion helps you see the curves.</p>
+</div></header>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <div class="screen" id="screen">
+  <div class="window" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b><b></b><b></b></div>
+  <div id="chip" hidden>Bar hidden, as when your mouse is at the bottom edge</div>
+  <span class="crop" id="labA">Centre</span>
+  <span class="crop" id="labB">Right end</span>
+  <canvas id="bar" role="img" aria-label="Animated preview of the taskbar bar: centre pill and right-hand status icons"></canvas>
+ </div>
+ <p class="cap">The bar as on a 1440px-wide screen, shown as two crops so the pill and the status icons are both big enough to see. Drawn and timed in your browser; the mod would use the same curves.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap grid">
+ <div class="card">
+  <h2>Motion</h2>
+  <div class="seg" role="radiogroup" aria-label="Compare">
+   <input type="radio" name="mode" id="modeCur" value="current"><label for="modeCur">Current v5.33</label>
+   <input type="radio" name="mode" id="modePro" value="proposed" checked><label for="modePro">Proposed</label>
+  </div>
+  <fieldset id="tierset">
+   <div class="tiers">
+    <label><input type="checkbox" id="t1" checked> Tier 1: show and hide <small>slide, spring, pill stretch</small></label>
+    <label><input type="checkbox" id="t2" checked> Tier 2: status changes <small>battery, Wi-Fi, volume, clock</small></label>
+    <label><input type="checkbox" id="t3" checked> Tier 3: island alerts <small>the pill morphs to show events</small></label>
+   </div>
+   <div class="row">
+    <label for="style">Show and hide style</label>
+    <select id="style">
+     <option value="spring">Spring (Apple)</option>
+     <option value="slide">Slide and fade</option>
+     <option value="fade">Fade (smooth timer)</option>
+    </select>
+   </div>
+  </fieldset>
+  <div class="row">
+   <label for="speed">Speed</label>
+   <input type="range" id="speed" min="50" max="200" step="10" value="100">
+   <output id="speedOut">100%</output>
+  </div>
+  <div class="row">
+   <label><input type="checkbox" id="slow"> Slow motion (5× slower)</label>
+   <label><input type="checkbox" id="reduce"> Reduce motion</label>
+  </div>
+  <p class="sub">Reduce motion copies Windows' "Animation effects" off setting: quick fades only.</p>
+ </div>
+
+ <div class="card">
+  <h2>Simulate</h2>
+  <div class="row">
+   <button id="btnBar" type="button">Hide bar</button>
+   <button id="btnReplay" type="button">Replay show</button>
+   <button id="btnDemo" type="button" class="go">Play demo</button>
+  </div>
+  <div class="row">
+   <button id="btnCharge" type="button" aria-pressed="true">Unplug charger</button>
+   <label><input type="checkbox" id="saver"> Battery saver</label>
+  </div>
+  <div class="row">
+   <label for="bat">Battery</label>
+   <input type="range" id="bat" min="0" max="100" value="76">
+   <output id="batOut">76%</output>
+  </div>
+  <div class="row">
+   <label for="vol">Volume</label>
+   <input type="range" id="vol" min="0" max="100" value="50">
+   <output id="volOut">50</output>
+   <button id="btnMute" type="button" aria-pressed="false">Mute</button>
+  </div>
+  <div class="row">
+   <label for="net">Network</label>
+   <select id="net">
+    <option value="w3">Wi-Fi, 3 bars</option>
+    <option value="w2">Wi-Fi, 2 bars</option>
+    <option value="w1">Wi-Fi, 1 bar</option>
+    <option value="wx">Wi-Fi on, not connected</option>
+    <option value="eth">Ethernet</option>
+    <option value="off">Wi-Fi off</option>
+   </select>
+   <button id="btnBt" type="button" aria-pressed="true">Turn Bluetooth off</button>
+   <button id="btnMin" type="button">Next minute</button>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>What each tier adds to the mod</h2>
+ <div class="tierlist">
+  <div class="card"><h3>Tier 1: show and hide</h3><ul>
+   <li>High-resolution timer, so frames are evenly spaced (Current shows today's 16ms steps)</li>
+   <li>Contents rise into place and settle with a soft spring; hiding is quicker</li>
+   <li>Pill stretches to full width as it appears</li>
+   <li>Clock, battery and icons arrive a few milliseconds apart</li>
+  </ul></div>
+  <div class="card"><h3>Tier 2: status changes</h3><ul>
+   <li>Battery fill glides to the new level; colours blend</li>
+   <li>Bolt and plug pop in with a small bounce</li>
+   <li>Wi-Fi bars and volume waves fade between levels; mute slash draws across</li>
+   <li>Clock digits roll up when the minute changes</li>
+  </ul></div>
+  <div class="card"><h3>Tier 3: island alerts</h3><ul>
+   <li>The pill morphs into a dark capsule that shows the event for about two seconds</li>
+   <li>Charger, battery saver, volume, mute, Wi-Fi, Ethernet and Bluetooth changes</li>
+   <li>A new event while it's open changes the content without closing it</li>
+  </ul></div>
+ </div>
+ <ul class="limits">
+  <li>The bar window never moves or resizes; every effect is drawn inside it, so the reserved 24px strip and the shell behaviour stay exactly as they are.</li>
+  <li>That caps the island at about 18px tall, as shown, rather than a phone-sized bubble.</li>
+ </ul>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const LW=1440,BH=24,VIS=23,SA=[LW/2-130,260],SB=[LW-440,440],GAP=16,D2R=Math.PI/180;
+const C={bg:'#202020',edge:'#343434',fg:'#f5f5f5',sec:'#aeaeae',unlit:'#636363',frame:'#787878',pill:'#d2d2d2',island:'#060606',
+ green:'#34c759',yellow:'#ffcc00',red:'#ff453a',teal:'#40c8e0'};
+const FONT="'Segoe UI Variable Text','Segoe UI',Inter,system-ui,sans-serif";
+const F={strong:'600 12px '+FONT,reg:'400 12px '+FONT,is:'600 11px '+FONT};
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,t)=>{const x=rgb(a),y=rgb(b);return 'rgb('+x.map((v,i)=>Math.round(v+(y[i]-v)*t)).join(',')+')'};
+const ease={smooth:p=>p*p*(3-2*p),outC:p=>1-(1-p)**3,inC:p=>p**3,lin:p=>p};
+
+class P{
+ constructor(v){this.v=v;this.t=v;this.vel=0;this.m=0;this.dl=0}
+ set(v){this.v=this.t=v;this.vel=0;this.m=0;this.dl=0;return this}
+ spring(t,resp,damp,dl=0){this.t=t;this.resp=resp;this.damp=damp;this.m=1;this.dl=dl;return this}
+ tween(t,dur,e,dl=0){this.t=t;this.dur=Math.max(dur,1e-3);this.e=e;this.el=0;this.from=this.v;this.m=2;this.dl=dl;this.vel=0;return this}
+ step(dt){
+  if(!this.m)return;
+  if(this.dl>0){this.dl-=dt;if(this.dl>0)return;dt=-this.dl;this.dl=0;if(this.m===2)this.from=this.v}
+  if(this.m===1){
+   const k=(2*Math.PI/this.resp)**2,c=4*Math.PI*this.damp/this.resp,n=Math.max(1,Math.ceil(dt/.004)),h=dt/n;
+   for(let i=0;i<n;i++){this.vel+=(-k*(this.v-this.t)-c*this.vel)*h;this.v+=this.vel*h}
+   if(Math.abs(this.v-this.t)<5e-4&&Math.abs(this.vel)<5e-3){this.v=this.t;this.vel=0;this.m=0}
+  }else{
+   this.el+=dt;const p=Math.min(1,this.el/this.dur);this.v=this.from+(this.t-this.from)*this.e(p);
+   if(p>=1){this.v=this.t;this.m=0}
+  }
+ }
+ get busy(){return this.m!==0}
+}
+
+const sim={bat:76,ac:true,saver:false,vol:.5,muted:false,net:'w3',bt:true,off:0};
+const M={mode:'proposed',t1:true,t2:true,t3:true,style:'spring',speed:1,slow:false,
+ reduce:matchMedia('(prefers-reduced-motion: reduce)').matches};
+
+const full=()=>sim.ac&&sim.bat>=100;
+const charging=()=>sim.ac&&sim.bat<100;
+const batText=()=>full()?sim.bat+'% Fully charged':charging()?sim.bat+'% Charging':sim.bat+'%';
+const batColor=()=>full()?C.teal:charging()?C.green:sim.saver?C.yellow:sim.bat<=20?C.red:C.fg;
+const netKind=()=>sim.net[0]==='w'?'wifi':sim.net;
+const litArr=n=>n==='w3'?[1,1,1]:n==='w2'?[1,1,0]:n==='w1'?[1,0,0]:[0,0,0];
+const levelArr=v=>{const l=v<=.01?0:v<.34?1:v<.67?2:3;return [0,1,2].map(i=>i<l?1:0)};
+
+const A={win:new P(1),pill:new P(1),g:[0,1,2,3,4].map(()=>new P(1)),fill:new P(sim.bat),bolt:new P(1),plug:new P(0),
+ colT:new P(1),wl:[0,1,2].map(()=>new P(1)),wx:new P(0),wv:[0,1,2].map(()=>new P(1)),slash:new P(0),bt:new P(1),
+ netT:new P(1),txtT:new P(1),clkT:new P(1),isP:new P(0),isW:new P(120),isCF:new P(1),isVol:new P(.5)};
+const ALL=[A.pill,...A.g,A.fill,A.bolt,A.plug,A.colT,...A.wl,A.wx,...A.wv,A.slash,A.bt,A.netT,A.txtT,A.clkT,A.isP,A.isW,A.isCF,A.isVol];
+
+let colFrom=batColor(),colTo=colFrom,txtFrom=batText(),txtTo=txtFrom,netFrom=netKind(),netTo=netFrom;
+let clkFrom='',clkTo='',dateStr='',slideDist=6,shown=true,winQuant=false,quantAcc=0,booting=true;
+let isKind=null,isPrev=null,isHold=0,simClock=0;
+let o,curK=1,dpr=1,KN=C.bg;
+
+const D=ms=>ms/1000/M.speed, R=s=>s/M.speed;
+const showStyle=()=>M.mode==='current'||!M.t1?'current':M.reduce?'reduce':M.style;
+const anim2=()=>!booting&&M.mode==='proposed'&&M.t2&&!M.reduce;
+const tier3=()=>M.mode==='proposed'&&M.t3;
+const curCol=()=>mix(colFrom,colTo,clamp(A.colT.v));
+
+/* ---------- drawing (logical px, same geometry as the mod) ---------- */
+function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));o.beginPath();o.moveTo(x+r,y);o.arcTo(x+w,y,x+w,y+h,r);o.arcTo(x+w,y+h,x,y+h,r);o.arcTo(x,y+h,x,y,r);o.arcTo(x,y,x+w,y,r);o.closePath()}
+function poly(pts,ox,oy){o.beginPath();pts.forEach(([px,py],i)=>o[i?'lineTo':'moveTo'](ox+px,oy+py))}
+function textW(s,font){o.font=font;return o.measureText(s).width}
+function textR(s,r,cy,font,col,a=1){o.font=font;o.textAlign='right';o.textBaseline='middle';const b=o.globalAlpha;o.globalAlpha=b*clamp(a);o.fillStyle=col;o.fillText(s,r,cy+.5);o.globalAlpha=b;return o.measureText(s).width}
+
+function cross(cx,cy,h){for(const [w,c] of [[3.8,KN],[1.5,C.fg]]){o.lineWidth=w;o.strokeStyle=c;o.lineCap='round';o.beginPath();o.moveTo(cx-h,cy-h);o.lineTo(cx+h,cy+h);o.moveTo(cx-h,cy+h);o.lineTo(cx+h,cy-h);o.stroke()}}
+function wifi(r,cy,lit,xa){
+ const cx=r-8.5,ay=cy+5.6,a0=1.25*Math.PI,a1=1.75*Math.PI;
+ [[0,3.6],[5,7.6],[9,11.6]].forEach(([ri,ro],i)=>{
+  o.beginPath();
+  if(!ri){o.moveTo(cx,ay);o.arc(cx,ay,ro,a0,a1)}else{o.arc(cx,ay,ro,a0,a1);o.arc(cx,ay,ri,a1,a0,true)}
+  o.closePath();const c=mix(C.unlit,C.fg,clamp(lit[i]));o.fillStyle=o.strokeStyle=c;o.lineWidth=.9;o.lineJoin='round';o.fill();o.stroke()});
+ if(xa>.01)cross(cx+6.4,ay-1,1.9*clamp(xa,0,1.3));
+ return 17}
+function eth(r,cy){
+ const x=r-15,cx=x+7.5;rr(x+.8,cy-6,13.4,12,3);o.lineWidth=1.6;o.lineJoin='round';o.strokeStyle=C.fg;o.stroke();
+ poly([[-3.6,-3],[3.6,-3],[3.6,1],[1.9,1],[1.9,3],[-1.9,3],[-1.9,1],[-3.6,1]],cx,cy);o.closePath();o.fillStyle=C.fg;o.lineWidth=.8;o.fill();o.stroke();
+ return 15}
+function bt(r,cy){poly([[-3.4,-3.5],[3.4,3.1],[0,6.6],[0,-6.6],[3.4,-3.1],[-3.4,3.5]],r-4.5,cy);o.lineWidth=1.75;o.lineCap=o.lineJoin='round';o.strokeStyle=C.fg;o.stroke();return 9}
+function vol(r,cy,wv,sl){
+ const x=r-17;poly([[.4,-2.6],[3,-2.6],[7,-6.2],[7,6.2],[3,2.6],[.4,2.6]],x,cy);o.closePath();
+ o.fillStyle=o.strokeStyle=C.fg;o.lineWidth=1;o.lineJoin='round';o.fill();o.stroke();
+ const b=o.globalAlpha;
+ if(sl<.999){o.globalAlpha=b*(1-clamp(sl));[3.4,6.4,9.4].forEach((rad,i)=>{o.beginPath();o.arc(x+6.2,cy,rad,-42*D2R,42*D2R);o.lineWidth=1.6;o.lineCap='round';o.strokeStyle=mix(C.unlit,C.fg,clamp(wv[i]));o.stroke()});o.globalAlpha=b}
+ if(sl>.01){const s=clamp(sl),x0=x+3,y0=cy-6.6;for(const [w,c] of [[3.4,KN],[1.5,C.fg]]){o.beginPath();o.moveTo(x0,y0);o.lineTo(x0+11*s,y0+13.2*s);o.lineWidth=w;o.strokeStyle=c;o.lineCap='round';o.stroke()}}
+ return 17}
+function bolt(bx,by,s,c){if(s<.01)return;const px=bx+2.75,py=by+5;o.save();o.translate(px,py);o.scale(s,s);o.translate(-px,-py);
+ poly([[3.3,0],[0,5.7],[2.5,5.7],[1.9,10],[5.5,4.2],[3,4.2]],bx,by);o.closePath();o.fillStyle=c;o.fill();o.restore()}
+function plug(px,cy,s,c){if(s<.01)return;o.save();o.translate(px+3.6,cy);o.scale(s,s);o.translate(-(px+3.6),-cy);
+ o.strokeStyle=c;o.lineCap='round';o.lineWidth=1.2;o.beginPath();o.moveTo(px,cy-1.6);o.lineTo(px+2,cy-1.6);o.moveTo(px,cy+1.6);o.lineTo(px+2,cy+1.6);o.stroke();
+ rr(px+2,cy-3.2,3.8,6.4,1.3);o.fillStyle=c;o.fill();o.lineWidth=.9;o.stroke();
+ o.lineWidth=1.4;o.beginPath();o.moveTo(px+5.8,cy);o.lineTo(px+7.2,cy);o.stroke();o.restore()}
+function battery(r,cy,st){
+ const bw=23,bh=11.5,tg=1,tw=1.7,th=4.2,sp=9*clamp(Math.max(st.bolt,st.plug));
+ const tot=bw+tg+tw+sp,x=r-tot,y=cy-bh/2;
+ rr(x,y,bw,bh,3.8);o.lineWidth=1.1;o.strokeStyle=C.frame;o.stroke();
+ rr(x+bw+tg,cy-th/2,tw,th,tw/2);o.fillStyle=C.frame;o.fill();
+ const p=clamp(st.fill,0,100),ins=2.1,iw=bw-2*ins,ih=bh-2*ins;let fw=iw*p/100;if(p>0&&fw<1.5)fw=1.5;
+ if(fw>0){rr(x+ins,y+ins,fw,ih,1.7);o.fillStyle=st.col;o.fill()}
+ if(st.check>.01){const b=o.globalAlpha,cx=x+ins+iw/2;o.globalAlpha=b*clamp(st.check);o.beginPath();o.moveTo(cx-3.4,cy+.1);o.lineTo(cx-1,cy+2.4);o.lineTo(cx+3.6,cy-2.3);o.lineWidth=1.7;o.lineCap=o.lineJoin='round';o.strokeStyle=KN;o.stroke();o.globalAlpha=b}
+ const bx=x+bw+tg+tw;bolt(bx+2,cy-5,clamp(st.bolt,0,1.3),C.fg);plug(bx+1.8,cy,clamp(st.plug,0,1.3),C.teal);
+ return tot}
+
+function clock(r,cy){
+ const t=A.clkT.v,tc=clamp(t),to=clkTo;
+ if(tc>=.999||!clkFrom||clkFrom===to)return textR(to,r,cy,F.strong,C.fg);
+ const wT=textW(to,F.strong),wF=textW(clkFrom,F.strong),b=o.globalAlpha,up=(1-t)*7,out=t*7;
+ o.textBaseline='middle';o.fillStyle=C.fg;
+ if(clkFrom.length===to.length){
+  const x0=r-wT;
+  for(let i=0;i<to.length;i++){
+   const px=x0+textW(to.slice(0,i),F.strong);o.textAlign='left';
+   if(clkFrom[i]===to[i]){o.globalAlpha=b;o.fillText(to[i],px,cy+.5)}
+   else{o.globalAlpha=b*(1-tc);o.fillText(clkFrom[i],px,cy+.5-out);o.globalAlpha=b*tc;o.fillText(to[i],px,cy+.5+up)}
+  }
+ }else{o.font=F.strong;o.textAlign='right';o.globalAlpha=b*(1-tc);o.fillText(clkFrom,r,cy+.5-out);o.globalAlpha=b*tc;o.fillText(to,r,cy+.5+up)}
+ o.globalAlpha=b;return lerp(wF,wT,tc)}
+function btext(r,cy){
+ const t=clamp(A.txtT.v),cF=txtFrom.includes('Fully')?C.teal:C.sec,cT=txtTo.includes('Fully')?C.teal:C.sec;
+ if(t>=.999||txtFrom===txtTo)return textR(txtTo,r,cy,F.reg,cT);
+ const wF=textW(txtFrom,F.reg),wT=textW(txtTo,F.reg);textR(txtFrom,r,cy,F.reg,cF,1-t);textR(txtTo,r,cy,F.reg,cT,t);return lerp(wF,wT,t)}
+const kindW=k=>k==='off'?0:(k==='eth'?15:17)+11;
+function drawNet(k,r,cy){if(k==='wifi')wifi(r,cy,A.wl.map(p=>p.v),A.wx.v);else if(k==='eth')eth(r,cy)}
+
+/* ---------- island ---------- */
+const IS={
+ charge:{iw:7,icon:()=>bolt(0,-5,1,C.green),text:()=>'Charging',val:()=>sim.bat+'%',col:C.green},
+ unplug:{iw:26,icon:()=>battery(25.7,0,{fill:sim.bat,col:batColor(),bolt:0,plug:0,check:0}),text:()=>'On battery',val:()=>sim.bat+'%'},
+ full:{iw:8,icon:()=>plug(0,0,1,C.teal),text:()=>'Fully charged',val:()=>'100%',col:C.teal},
+ saver:{iw:26,icon:()=>battery(25.7,0,{fill:sim.bat,col:C.yellow,bolt:0,plug:0,check:0}),text:()=>'Battery saver on',val:()=>sim.bat+'%',col:C.yellow},
+ volume:{iw:17,icon:()=>vol(17,0,levelArr(sim.vol),0),text:()=>''},
+ muted:{iw:17,icon:()=>vol(17,0,[0,0,0],1),text:()=>'Muted'},
+ wifi:{iw:17,icon:()=>wifi(17,0,litArr(sim.net),0),text:()=>'Wi-Fi connected'},
+ wifioff:{iw:17,icon:()=>wifi(17,0,[0,0,0],1),text:()=>'Wi-Fi not connected'},
+ eth:{iw:15,icon:()=>eth(15,0),text:()=>'Ethernet connected'},
+ nonet:{iw:17,icon:()=>wifi(17,0,[0,0,0],0),text:()=>'Wi-Fi off'},
+ bton:{iw:9,icon:()=>bt(9,0),text:()=>'Bluetooth on'},
+ btoff:{iw:9,icon:()=>{const b=o.globalAlpha;o.globalAlpha=b*.45;bt(9,0);o.globalAlpha=b},text:()=>'Bluetooth off'}
+};
+const IS_SCALE=.78;
+function islandWidth(k){
+ if(k==='volume')return 200;
+ const d=IS[k],tw=textW(d.text(),F.is),vw=d.val?textW(d.val(),F.is):0;
+ return Math.round(10+d.iw*IS_SCALE+7+tw+(vw?14+vw:0)+14)}
+function isContent(k,x,w,cy){
+ const d=IS[k];if(!d)return;const lx=x+10,rx=x+w-12;
+ o.save();o.translate(lx,cy);o.scale(IS_SCALE,IS_SCALE);d.icon();o.restore();
+ const tx=lx+d.iw*IS_SCALE+7;
+ if(k==='volume'){
+  const x0=tx+2,x1=rx-24;rr(x0,cy-2,x1-x0,4,2);o.fillStyle='#3a3a3a';o.fill();
+  const fw=(x1-x0)*clamp(A.isVol.v);if(fw>.5){rr(x0,cy-2,fw,4,2);o.fillStyle=C.fg;o.fill()}
+  textR(String(Math.round(sim.vol*100)),rx,cy,F.is,C.fg);return}
+ o.font=F.is;o.textAlign='left';o.textBaseline='middle';o.fillStyle=C.fg;o.fillText(d.text(),tx,cy+.5);
+ if(d.val)textR(d.val(),rx,cy,F.is,d.col||C.fg)}
+function drawIsland(){
+ const p=A.isP.v,pw=120*(.62+.38*clamp(A.pill.v,0,1.1));
+ const w=lerp(pw,A.isW.v,clamp(p,0,1.2)),h=Math.min(21,Math.max(2,lerp(4,18,p))),cy=lerp(18,11.5,clamp(p));
+ const x=LW/2-w/2,y=cy-h/2;
+ rr(x,y,w,h,h/2);o.fillStyle=mix(C.pill,C.island,clamp(p*1.7));o.fill();
+ if(p>.25){o.lineWidth=1;o.strokeStyle='rgba(255,255,255,'+(.09*clamp((p-.25)/.5))+')';o.stroke()}
+ const ca=clamp((p-.55)/.4);if(ca<=0||!isKind)return;
+ o.save();rr(x,y,w,h,h/2);o.clip();KN=C.island;const cf=clamp(A.isCF.v),b=o.globalAlpha;
+ if(isPrev&&cf<.999){o.globalAlpha=b*ca*(1-cf);isContent(isPrev,x,w,cy)}
+ o.globalAlpha=b*ca*(isPrev?cf:1);isContent(isKind,x,w,cy);
+ o.globalAlpha=b;KN=C.bg;o.restore()}
+function island(kind){
+ if(!tier3()||!shown||!kind)return;
+ if(!isKind||A.isP.v<.05){isKind=kind;isPrev=null;A.isCF.set(1);A.isW.set(120)}
+ else if(kind!==isKind){isPrev=isKind;isKind=kind;A.isCF.set(0);A.isCF.tween(1,D(200),ease.outC)}
+ const w=islandWidth(kind);
+ if(M.reduce){A.isW.set(w);A.isP.tween(1,D(160),ease.lin)}
+ else{A.isW.spring(w,R(.45),.78);A.isP.spring(1,R(.48),.7)}
+ isHold=simClock+(kind==='volume'?1.4:2.2)/M.speed}
+
+/* ---------- show / hide ---------- */
+function showBar(){
+ shown=true;const s=showStyle();winQuant=s==='current';
+ if(s==='current'){A.win.tween(1,.18,ease.smooth);A.g.forEach(g=>g.set(1));A.pill.set(1)}
+ else if(s==='reduce'||s==='fade'){A.win.tween(1,D(s==='reduce'?150:180),ease.smooth);A.g.forEach(g=>g.set(1));A.pill.set(1)}
+ else if(s==='slide'){slideDist=6;A.win.tween(1,D(220),ease.outC);A.g.forEach(g=>{g.set(0);g.tween(1,D(320),ease.outC)});A.pill.set(0);A.pill.tween(1,D(320),ease.outC)}
+ else{slideDist=7;A.win.tween(1,D(200),ease.outC);A.g.forEach((g,i)=>{g.set(0);g.spring(1,R(.42),.74,D(i*30))});A.pill.set(0);A.pill.spring(1,R(.5),.66,D(40))}
+ sync()}
+function hideBar(){
+ shown=false;const s=showStyle();winQuant=s==='current';
+ A.isP.set(0);isKind=isPrev=null;
+ if(s==='current')A.win.tween(0,.18,ease.smooth);
+ else if(s==='reduce'||s==='fade')A.win.tween(0,D(s==='reduce'?150:180),ease.smooth);
+ else{slideDist=4;A.win.tween(0,D(170),ease.inC);A.g.forEach(g=>g.tween(0,D(170),ease.inC));A.pill.tween(0,D(170),ease.inC)}
+ sync()}
+
+/* ---------- status updates ---------- */
+function update(kind){
+ const a=anim2();
+ a?A.fill.spring(sim.bat,R(.55),.9):A.fill.set(sim.bat);
+ const nc=batColor();
+ if(nc!==colTo){colFrom=curCol();colTo=nc;a?(A.colT.set(0),A.colT.tween(1,D(260),ease.outC)):A.colT.set(1)}
+ const wb=charging()?1:0,wp=full()?1:0;
+ a?A.bolt.spring(wb,R(.42),wb?.5:1):A.bolt.set(wb);
+ a?A.plug.spring(wp,R(.42),wp?.5:1):A.plug.set(wp);
+ const nt=batText();
+ if(nt!==txtTo){txtFrom=txtTo;txtTo=nt;a?(A.txtT.set(0),A.txtT.tween(1,D(220),ease.outC)):A.txtT.set(1)}
+ litArr(sim.net).forEach((t,i)=>a?A.wl[i].tween(t,D(200+i*50),ease.smooth):A.wl[i].set(t));
+ const wx=sim.net==='wx'?1:0;a?A.wx.spring(wx,R(.4),wx?.55:1):A.wx.set(wx);
+ const nk=netKind();
+ if(nk!==netTo){netFrom=netTo;netTo=nk;a?(A.netT.set(0),A.netT.tween(1,D(260),ease.outC)):A.netT.set(1)}
+ levelArr(sim.vol).forEach((t,i)=>a?A.wv[i].tween(t,D(180),ease.smooth):A.wv[i].set(t));
+ const sl=sim.muted?1:0;a?A.slash.tween(sl,D(240),ease.outC):A.slash.set(sl);
+ const b=sim.bt?1:0;a?A.bt.spring(b,R(.4),b?.6:1):A.bt.set(b);
+ if(kind==='volume'){(isKind!=='volume'||A.isP.v<.05)?A.isVol.set(sim.vol):A.isVol.spring(sim.vol,R(.3),.9)}
+ island(kind)}
+
+/* ---------- canvas + loop ---------- */
+const screen=$('screen'),mc=$('bar'),m=mc.getContext('2d'),oc=document.createElement('canvas');o=oc.getContext('2d');
+function size(){
+ const cssW=screen.clientWidth||600;curK=cssW/(SA[1]+GAP+SB[1]);dpr=window.devicePixelRatio||1;const S=curK*dpr;
+ mc.width=Math.round(cssW*dpr);mc.height=Math.round(VIS*S);mc.style.height=(VIS*curK)+'px';
+ oc.width=Math.ceil(LW*S);oc.height=Math.ceil(BH*S);
+ const top=screen.clientHeight-VIS*curK;
+ $('labA').style.left=(SA[1]/2*curK-28)+'px';$('labA').style.top=top+'px';
+ $('labB').style.left=((SA[1]+GAP+SB[1]/2)*curK-34)+'px';$('labB').style.top=top+'px'}
+const sizer=new ResizeObserver(size);sizer.observe(screen);
+
+function times(){
+ const d=new Date(Date.now()+sim.off*60000),mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+ let h=d.getHours();const ap=h>=12?'PM':'AM';h%=12;if(!h)h=12;
+ return [h+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap,mo[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear()]}
+
+function grp(i,fn){const g=A.g[i].v;o.save();o.globalAlpha=clamp(g);o.translate(0,(1-g)*slideDist);fn();o.restore()}
+function render(){
+ const S=curK*dpr;
+ o.setTransform(S,0,0,S,0,0);o.globalAlpha=1;KN=C.bg;
+ o.clearRect(0,0,LW,BH);o.fillStyle=C.bg;o.fillRect(0,0,LW,BH);o.fillStyle=C.edge;o.fillRect(0,0,LW,1);
+ drawIsland();
+ const cy=12;let r=LW-12;
+ grp(0,()=>{r-=clock(r,cy);r-=6;r-=textR(dateStr,r,cy,F.reg,C.sec)});
+ r-=18;
+ grp(1,()=>{r-=battery(r,cy,{fill:A.fill.v,col:curCol(),bolt:A.bolt.v,plug:A.plug.v,check:A.plug.v});r-=6;r-=btext(r,cy)});
+ r-=18;
+ grp(2,()=>{r-=vol(r,cy,A.wv.map(p=>p.v),A.slash.v)+11});
+ grp(3,()=>{
+  const t=clamp(A.netT.v);
+  if(t<.999&&netFrom!==netTo){const b=o.globalAlpha;o.globalAlpha=b*(1-t);drawNet(netFrom,r,cy);o.globalAlpha=b*t;drawNet(netTo,r,cy);o.globalAlpha=b;r-=lerp(kindW(netFrom),kindW(netTo),t)}
+  else{drawNet(netTo,r,cy);r-=kindW(netTo)}});
+ grp(4,()=>{const p=A.bt.v;if(p>.01){const s=.7+.3*clamp(p,0,1.2),cx=r-4.5;o.globalAlpha*=clamp(p);o.translate(cx,cy);o.scale(s,s);o.translate(-cx,-cy);bt(r,cy)}});
+ m.setTransform(1,0,0,1,0,0);m.clearRect(0,0,mc.width,mc.height);m.globalAlpha=clamp(A.win.v);
+ const h=VIS*S;
+ m.drawImage(oc,SA[0]*S,0,SA[1]*S,h,0,0,SA[1]*S,h);
+ m.drawImage(oc,SB[0]*S,0,SB[1]*S,h,(SA[1]+GAP)*S,0,SB[1]*S,h)}
+
+let last=performance.now();
+function frame(now){
+ let dt=Math.min(.05,(now-last)/1000);last=now;dt*=M.slow?.2:1;simClock+=dt;
+ const [t,ds]=times();dateStr=ds;
+ if(t!==clkTo){clkFrom=clkTo;clkTo=t;if(clkFrom&&anim2()){A.clkT.set(0);A.clkT.spring(1,R(.5),.82)}else A.clkT.set(1)}
+ if(winQuant&&A.win.busy){quantAcc+=dt;const q=1/64,n=Math.floor(quantAcc/q);if(n>0){A.win.step(n*q);quantAcc-=n*q}}else{quantAcc=0;A.win.step(dt)}
+ ALL.forEach(p=>p.step(dt));
+ if(isKind&&A.isP.t>0&&simClock>isHold){M.reduce?A.isP.tween(0,D(160),ease.lin):A.isP.spring(0,R(.42),.95)}
+ if(isKind&&A.isP.t===0&&!A.isP.busy){isKind=isPrev=null}
+ render();requestAnimationFrame(frame)}
+
+/* ---------- controls ---------- */
+function sync(){
+ $('btnBar').textContent=shown?'Hide bar':'Show bar';$('chip').hidden=shown;
+ $('btnCharge').textContent=sim.ac?'Unplug charger':'Plug in charger';$('btnCharge').setAttribute('aria-pressed',sim.ac);
+ $('btnMute').textContent=sim.muted?'Unmute':'Mute';$('btnMute').setAttribute('aria-pressed',sim.muted);
+ $('btnBt').textContent=sim.bt?'Turn Bluetooth off':'Turn Bluetooth on';$('btnBt').setAttribute('aria-pressed',sim.bt);
+ $('bat').value=sim.bat;$('batOut').textContent=sim.bat+'%';
+ $('vol').value=Math.round(sim.vol*100);$('volOut').textContent=Math.round(sim.vol*100);
+ $('net').value=sim.net;$('saver').checked=sim.saver;
+ $('tierset').disabled=M.mode==='current';$('style').disabled=!M.t1}
+function motion(){
+ M.mode=$('modeCur').checked?'current':'proposed';M.t1=$('t1').checked;M.t2=$('t2').checked;M.t3=$('t3').checked;
+ M.style=$('style').value;M.speed=$('speed').value/100;$('speedOut').textContent=$('speed').value+'%';
+ M.slow=$('slow').checked;M.reduce=$('reduce').checked;
+ if(!tier3()){A.isP.set(0);isKind=isPrev=null}
+ sync()}
+['modeCur','modePro','t1','t2','t3','style','speed','slow','reduce'].forEach(id=>$(id).addEventListener('input',motion));
+
+$('btnBar').onclick=()=>shown?hideBar():showBar();
+let replayT=0;
+$('btnReplay').onclick=()=>{clearTimeout(replayT);hideBar();replayT=setTimeout(showBar,(M.slow?5:1)*420/M.speed)};
+$('btnCharge').onclick=()=>{sim.ac=!sim.ac;sync();update(sim.ac?(full()?'full':'charge'):'unplug')};
+$('bat').addEventListener('input',e=>{const was=full();sim.bat=+e.target.value;sync();update(!was&&full()?'full':null)});
+$('saver').addEventListener('input',e=>{sim.saver=e.target.checked;sync();update(sim.saver?'saver':null)});
+$('vol').addEventListener('input',e=>{sim.vol=e.target.value/100;sim.muted=false;sync();update('volume')});
+$('btnMute').onclick=()=>{sim.muted=!sim.muted;sync();update(sim.muted?'muted':'volume')};
+$('net').addEventListener('input',e=>{
+ const prev=sim.net;sim.net=e.target.value;sync();const n=sim.net;
+ update(n==='wx'?'wifioff':n==='eth'?'eth':n==='off'?'nonet':/^w[123]$/.test(prev)?null:'wifi')});
+$('btnBt').onclick=()=>{sim.bt=!sim.bt;sync();update(sim.bt?'bton':'btoff')};
+$('btnMin').onclick=()=>{sim.off++};
+
+let demoT=[];
+const setVol=v=>{$('vol').value=Math.round(v*100);$('vol').dispatchEvent(new Event('input',{bubbles:true}))};
+const setNet=n=>{$('net').value=n;$('net').dispatchEvent(new Event('input',{bubbles:true}))};
+$('btnDemo').onclick=()=>{
+ demoT.forEach(clearTimeout);demoT=[];const ts=M.slow?5:1;
+ [[0,()=>shown&&hideBar()],[800,showBar],[2200,()=>$('btnCharge').click()],[4400,()=>setVol(.25)],[4800,()=>setVol(.45)],[5200,()=>setVol(.72)],
+  [6900,()=>$('btnMute').click()],[8500,()=>$('btnMute').click()],[10000,()=>setNet('wx')],[11900,()=>setNet('w3')],
+  [13700,()=>$('btnMin').click()],[15000,()=>$('btnBt').click()],[16700,()=>$('btnBt').click()],[18400,()=>$('btnCharge').click()]]
+ .forEach(([t,f])=>demoT.push(setTimeout(f,t*ts)))};
+
+$('reduce').checked=M.reduce;
+size();update(null);booting=false;sync();requestAnimationFrame(frame);
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
