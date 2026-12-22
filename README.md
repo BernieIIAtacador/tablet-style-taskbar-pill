@@ -47,8 +47,8 @@ From top to bottom:
 
 ## Settings
 
-In Windhawk, open the mod's **Settings** tab and save your changes. To see them, turn the mod
-off and on again (the switch at the top of the mod's page in Windhawk).
+In Windhawk, open the mod's **Settings** tab and click **Save settings**.
+Changes show up on the bar right away.
 
 ### Theme
 

@@ -59,8 +59,8 @@ From top to bottom:
 
 ## Settings
 
-Open the **Settings** tab and save your changes. To see them, turn the mod
-off and on again (the switch at the top of the mod's page in Windhawk).
+Open the **Settings** tab and click **Save settings**. Changes show up on
+the bar right away.
 
 ### Theme
 
@@ -11913,6 +11913,78 @@ static void UpdateStartupAndEnsureBars()
 // CONTROLLER PROC
 // ============================================================
 
+// ============================================================
+// LIVE SETTINGS (v5.35)
+//
+// Saving in Windhawk's Settings tab posts this message to the
+// controller window, and the UI thread re-reads the settings and
+// repaints. Only what's drawn changes: the AppBar is never
+// moved, resized or re-registered here.
+// ============================================================
+
+static const UINT WM_APP_SETTINGS_CHANGED = WM_APP + 0x35;
+
+
+static void ApplySettingsLive()
+{
+    LoadSettings();
+
+
+    // New bar color.
+    HBRUSH brush =
+        CreateSolidBrush(
+            g_settings.backgroundColor
+        );
+
+    if (brush)
+    {
+        HBRUSH old = g_barBrush;
+
+        g_barBrush = brush;
+
+        if (old)
+            DeleteObject(old);
+    }
+
+
+    // Open-app row on/off; rescan for the screen setting.
+    if (g_settings.showApps)
+    {
+        StartOpenApps();
+
+        g_appsDirty = true;
+        g_lastAppScan = 0;
+    }
+    else if (g_openAppsStarted)
+    {
+        StopOpenApps();
+    }
+
+
+    // Clock format and theme colors of the status icons.
+    SyncStatusMotion(
+        false
+    );
+
+
+    for (int i = 0; i < g_barCount; i++)
+    {
+        BarInstance* bar = &g_bars[i];
+
+        if (!bar->hwnd)
+            continue;
+
+        bar->motionDirty = true;
+
+        InvalidateRect(
+            bar->hwnd,
+            nullptr,
+            FALSE
+        );
+    }
+}
+
+
 static LRESULT CALLBACK ControllerWindowProc(
     HWND hwnd,
     UINT message,
@@ -11934,6 +12006,17 @@ static LRESULT CALLBACK ControllerWindowProc(
 
         UpdateBars();
 
+
+        return 0;
+    }
+
+
+    if (
+        message ==
+        WM_APP_SETTINGS_CHANGED
+    )
+    {
+        ApplySettingsLive();
 
         return 0;
     }
@@ -12890,9 +12973,20 @@ BOOL Wh_ModInit()
 
 void Wh_ModSettingsChanged()
 {
-    // Don't rebuild AppBar geometry here.
-    //
-    // Reload/apply the mod after visual setting changes.
+    // Don't rebuild AppBar geometry here: the UI thread only
+    // re-reads the settings and repaints (ApplySettingsLive).
+    HWND controller =
+        g_controllerWindow;
+
+    if (controller)
+    {
+        PostMessageW(
+            controller,
+            WM_APP_SETTINGS_CHANGED,
+            0,
+            0
+        );
+    }
 }
 
 
