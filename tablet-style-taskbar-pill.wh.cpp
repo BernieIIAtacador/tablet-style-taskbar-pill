@@ -2,7 +2,7 @@
 // @id              tablet-style-taskbar-pill
 // @name            Tablet Style Taskbar Pill
 // @description     Compact tablet-style bar with iOS-style status, open apps and smooth animations
-// @version         5.35
+// @version         5.36
 // @author          Custom
 // @include         explorer.exe
 // @compilerOptions -lgdi32 -lgdiplus -lole32 -luuid -liphlpapi -lshell32 -lversion
@@ -50,7 +50,8 @@ icons that react live.
 From top to bottom:
 
 - Normal.
-- Charging (green, with a bolt).
+- Charging (green, with a bolt). If the battery is resting while plugged in,
+  it looks the same but says "Plugged in".
 - Fully charged on the charger (teal, with a check and a plug).
 - Low battery (red), muted, on Ethernet, Bluetooth off.
 - Battery saver (yellow), with Wi-Fi disconnected.
@@ -3238,6 +3239,22 @@ static void UpdateBatteryState()
 }
 
 
+// v5.36: on the charger, like the Windows battery icon.
+//
+// Windows clears its "charging" flag while a plugged-in battery
+// rests (e.g. held at 95% to protect it), so that flag alone
+// would make a plugged-in laptop look unplugged.
+static bool IsBatteryOnCharger()
+{
+    return
+        g_cachedCharging ||
+        (
+            g_cachedACConnected &&
+            g_cachedBattery >= 0
+        );
+}
+
+
 // ============================================================
 // BATTERY COLOR
 // ============================================================
@@ -3290,7 +3307,7 @@ static wchar_t GetBatteryGlyph()
         );
 
 
-    if (g_cachedCharging)
+    if (IsBatteryOnCharger())
     {
         if (
             percent >=
@@ -3462,6 +3479,21 @@ static void GetBatteryDisplayText(
             buffer,
             count,
             L"%d%% Charging",
+            g_cachedBattery
+        );
+
+
+        return;
+    }
+
+
+    // Plugged in, but the battery is resting.
+    if (IsBatteryOnCharger())
+    {
+        swprintf_s(
+            buffer,
+            count,
+            L"%d%% Plugged in",
             g_cachedBattery
         );
 
@@ -7121,7 +7153,7 @@ static COLORREF GetIosBatteryFillColor()
         return IOS_FULL_COLOR;
 
 
-    if (g_cachedCharging)
+    if (IsBatteryOnCharger())
         return IOS_GREEN;
 
 
@@ -7737,7 +7769,7 @@ static void SyncStatusMotion(
     COLORREF fill = GetIosBatteryFillColor();
     COLORREF textColor = IosBatteryTextColor();
 
-    double bolt = (!full && g_cachedCharging) ? 1.0 : 0.0;
+    double bolt = (!full && IsBatteryOnCharger()) ? 1.0 : 0.0;
     double plug = full ? 1.0 : 0.0;
 
     int lit = IosWifiLitBars();

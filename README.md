@@ -38,7 +38,8 @@ icons that react live.
 From top to bottom:
 
 - Normal.
-- Charging (green, with a bolt).
+- Charging (green, with a bolt). If the battery is resting while plugged in,
+  it looks the same but says "Plugged in".
 - Fully charged on the charger (teal, with a check and a plug).
 - Low battery (red), muted, on Ethernet, Bluetooth off.
 - Battery saver (yellow), with Wi-Fi disconnected.
