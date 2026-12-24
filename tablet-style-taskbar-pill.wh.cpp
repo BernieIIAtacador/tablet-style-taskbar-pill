@@ -2,7 +2,7 @@
 // @id              tablet-style-taskbar-pill
 // @name            Tablet Style Taskbar Pill
 // @description     Compact tablet-style bar with iOS-style status, open apps and smooth animations
-// @version         5.36
+// @version         5.37
 // @author          Custom
 // @include         explorer.exe
 // @compilerOptions -lgdi32 -lgdiplus -lole32 -luuid -liphlpapi -lshell32 -lversion
@@ -2952,8 +2952,27 @@ static bool IsNativeTaskbarExpanded(
         );
 
 
+    // v5.37: normally the work area ends at the top of our bar.
+    // When Windows' auto-hide is off, the taskbar reserves its
+    // own space and the work area ends at the taskbar's top
+    // instead, which made a fully visible taskbar measure as 0.
+    // Never measure from higher up than our own bar.
+    int barTop =
+        mi.rcMonitor.bottom -
+        ScaleForDpi(
+            BASE_BAR_HEIGHT,
+            dpi
+        );
+
+
+    int referenceBottom =
+        mi.rcWork.bottom > barTop
+            ? mi.rcWork.bottom
+            : barTop;
+
+
     int visibleAboveWorkArea =
-        mi.rcWork.bottom -
+        referenceBottom -
         taskbarRect.top;
 
 
